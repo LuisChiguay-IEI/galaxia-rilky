@@ -782,7 +782,7 @@ const auroraMat=new THREE.ShaderMaterial({
         col+=c*I;al+=I;}
       float ends=smoothstep(0.,.22,uv.x)*(1.-smoothstep(.78,1.,uv.x))*(1.-smoothstep(.75,1.,uv.y))*smoothstep(0.,.1,uv.y);
       gl_FragColor=vec4(min(col*ends*uOp*${small?"0.42":"0.36"},vec3(.4)),1.);}`,
-  side:THREE.DoubleSide,...addBlend,depthWrite:false
+  side:THREE.DoubleSide,...addBlend,depthWrite:false,depthTest:false
 });
 // Aurora: un velo pintado de cortinas, de frente a la cámara, apoyado sobre la galaxia
 const auroraGrp=new THREE.Group();scene.add(auroraGrp);
@@ -1027,7 +1027,7 @@ function loop(){
   finale+=(finaleTarget-finale)*Math.min(1,dt*.6);
   auroraGrp.rotation.y=Math.atan2(camera.position.x,camera.position.z);starMat.uniforms.uBoost.value=1+finale*(small?.8:.4);
   for(const [sp,o] of nebs)sp.material.opacity=o*(1+finale*.4);
-  for(const g of glowUp){const [sp,o,kind,b0,b1]=g;if(kind==='s'){sp.material.opacity=o*(1+finale*.3);sp.scale.setScalar(b0+(b1-b0)*finale);}else if(kind==='s2'){sp.material.opacity=o*(1+finale*.8);sp.material.rotation=finale*t*.05;}else sp.material.opacity=o*finale*(.75+.25*Math.sin(t*1.3+o*40));}{const cd=camera.position.distanceTo(controls.target),el=Math.abs(camera.position.y-controls.target.y)/Math.max(1,cd);auroraMat.uniforms.uOp.value=finale*THREE.MathUtils.smoothstep(cd,330,640)*(1-THREE.MathUtils.smoothstep(el,.72,.93));}auroraMat.uniforms.uTime.value=t;
+  for(const g of glowUp){const [sp,o,kind,b0,b1]=g;if(kind==='s'){sp.material.opacity=o*(1+finale*.3);sp.scale.setScalar(b0+(b1-b0)*finale);}else if(kind==='s2'){sp.material.opacity=o*(1+finale*.8);sp.material.rotation=finale*t*.05;}else sp.material.opacity=o*finale*(.75+.25*Math.sin(t*1.3+o*40));}{const cd=camera.position.length();auroraMat.uniforms.uOp.value=finale*(.45+.55*THREE.MathUtils.smoothstep(cd,200,560));}auroraMat.uniforms.uTime.value=t;
   if(!reduce)galaxy.rotation.y+=dt*(.018+finale*.02);
   if(!reduce){cosmos.rotation.y+=dt*.006;{const k=Math.max(0,Math.min(1,(camera.position.length()-380)/220));farCore.children[0].material.opacity=.55*k;farCore.children[1].material.opacity=.4*k;farCore.children[2].material.opacity=.45*k;bubble.material.uniforms.uK.value=.35+.65*k;}if(cosmos.userData.neb)cosmos.userData.neb.uniforms.uTime.value=t;if(cosmos.userData.tm)cosmos.userData.tm.uniforms.uTime.value=t;cosmos.userData.minis.forEach((m,k)=>m.rotation.y+=dt*.02*(k+1));}
   // binaria
