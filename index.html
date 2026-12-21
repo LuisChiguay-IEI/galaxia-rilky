@@ -883,7 +883,8 @@ function loadProg(){try{const d=JSON.parse(localStorage.getItem(PKEY)||'null');i
   clickables.forEach(o=>{const u=o.userData;
     if(u.kind==='foto'&&d.f.includes(FOTOS[u.i].n)){u.found=true;nFotos++;u.ring.material.color.set('#5ff0d0');}
     else if(u.kind==='msg'&&d.m.includes(u.i)){u.found=true;nMsgs++;u.sp.material.map=texMsgDone;}});
-  $('nF').textContent=nFotos;$('nM').textContent=nMsgs;}catch(e){}}
+  $('nF').textContent=nFotos;$('nM').textContent=nMsgs;
+  if(allFound()){letterShown=true;finaleTarget=1;$('replay').hidden=false;$('carta').hidden=false;}}catch(e){}}
 loadProg();
 function replay(){try{localStorage.removeItem(PKEY);}catch(e){}
   for(const o of clickables){const u=o.userData;if(u.kind==='foto'){u.found=false;u.ring.material.color.set('#ffd65a');}else if(u.kind==='msg'){u.found=false;u.sp.material.map=texMsg;}}
