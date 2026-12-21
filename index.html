@@ -770,7 +770,7 @@ const auroraMat=new THREE.ShaderMaterial({
       gl_FragColor=vec4(c,band*rays*uOp*(.75+.3*w));}`,
   side:THREE.DoubleSide,...addBlend
 });
-[[520,360,150],[440,300,190],[600,420,120]].forEach(([r,h,y],k)=>{
+[[430,230,250],[360,180,300],[510,270,210]].forEach(([r,h,y],k)=>{
   const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.05,h,160,1,true),auroraMat);m.position.y=y;m.rotation.y=k*1.3;scene.add(m);
 });
 let finale=0,finaleTarget=0;
@@ -852,8 +852,8 @@ function allFound(){return nFotos===FOTOS.length&&nMsgs===MENSAJES.length;}
 let closedAt=0;
 function closeModal(){if(!modalOpen)return;closedAt=performance.now();modal.classList.remove('on');modalOpen=false;
   if(allFound()&&!letterShown){letterShown=true;finaleTarget=1;$('replay').hidden=false;$('carta').hidden=false;chime(true);setTimeout(()=>chime(true),700);
-    const wide=innerWidth<innerHeight?new THREE.Vector3(0,340,540):new THREE.Vector3(0,250,560);
-    if(introDone&&!fly){controls.enabled=false;flyTo(wide,new THREE.Vector3(0,60,0),controls.target.clone(),()=>{controls.target.set(0,0,0);controls.enabled=true;});}
+    const wide=innerWidth<innerHeight?new THREE.Vector3(0,240,640):new THREE.Vector3(0,250,560);
+    if(introDone&&!fly){controls.enabled=false;const wl=new THREE.Vector3(0,innerWidth<innerHeight?130:60,0);flyTo(wide,wl,controls.target.clone(),()=>{controls.target.copy(wl);controls.enabled=true;});}
     setTimeout(showLetter,6500);}}
 function showLetter(){chime(true);openModal(`<div class="letter">${esc(CARTA).replace(/\n/g,'<br>')}</div>`+DIV+`<div class="row"><button id="again" class="again">Ver todo de nuevo</button></div>`,'letter',0,'Cerrar');
   $('again').addEventListener('click',()=>{closeModal();replay();});}
