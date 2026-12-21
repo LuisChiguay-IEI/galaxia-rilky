@@ -770,7 +770,7 @@ const auroraMat=new THREE.ShaderMaterial({
       gl_FragColor=vec4(c,band*rays*uOp*(.45+.2*w));}`,
   side:THREE.DoubleSide,...addBlend
 });
-[[430,210,135],[360,160,180],[510,250,100]].forEach(([r,h,y],k)=>{
+[[520,210,135],[435,160,180],[615,250,100]].forEach(([r,h,y],k)=>{
   const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.05,h,160,1,true),auroraMat);m.position.y=y;m.rotation.y=k*1.3;scene.add(m);
 });
 let finale=0,finaleTarget=0;
