@@ -781,7 +781,7 @@ const auroraMat=new THREE.ShaderMaterial({
         c=mix(c,vec3(.25,.7,.9),smoothstep(.6,1.,h)*.5);
         col+=c*I;al+=I;}
       float ends=smoothstep(0.,.22,uv.x)*(1.-smoothstep(.78,1.,uv.x))*(1.-smoothstep(.75,1.,uv.y))*smoothstep(0.,.1,uv.y);
-      gl_FragColor=vec4(min(col*ends*uOp*${small?"0.95":"0.8"},vec3(.85)),1.);}`,
+      gl_FragColor=vec4(min(col*ends*uOp*${small?"0.5":"0.45"},vec3(.5)),1.);}`,
   side:THREE.DoubleSide,...addBlend,depthWrite:false,depthTest:false
 });
 // Aurora: un velo pintado de cortinas, de frente a la cámara, apoyado sobre la galaxia
