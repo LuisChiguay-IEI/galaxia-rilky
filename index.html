@@ -786,11 +786,38 @@ function startAudio(){
   try{
     ac=new (window.AudioContext||window.webkitAudioContext)();
     master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
-    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;lp.connect(master);
-    [110,164.81,220,277.18,329.63].forEach((f,k)=>{const o=ac.createOscillator();o.type=k%2?'triangle':'sine';o.frequency.value=f;o.detune.value=(Math.random()-.5)*10;
-      const g=ac.createGain();g.gain.value=.05;const l=ac.createOscillator();l.frequency.value=.05+k*.03;const lg=ac.createGain();lg.gain.value=.04;l.connect(lg);lg.connect(g.gain);
-      o.connect(g);g.connect(lp);o.start();l.start();});
-    master.gain.linearRampToValueAtTime(.5,ac.currentTime+4);soundOn=true;
+    // filtro cálido tipo cassette
+    const warm=ac.createBiquadFilter();warm.type='lowpass';warm.frequency.value=2400;warm.Q.value=.4;warm.connect(master);
+    const wob=ac.createOscillator(),wg=ac.createGain();wob.frequency.value=.35;wg.gain.value=4;wob.connect(wg);wob.start();
+    // reverb suave
+    const rv=ac.createConvolver();{const L=ac.sampleRate*2.2,b=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let k=0;k<L;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/L,2.5);}rv.buffer=b;}
+    const rvg=ac.createGain();rvg.gain.value=.28;rv.connect(rvg);rvg.connect(warm);
+    const noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);{const d=noiseBuf.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;}
+    // crujido de vinilo
+    {const n=ac.createBufferSource();n.buffer=noiseBuf;n.loop=true;const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=3000;const g=ac.createGain();g.gain.value=.012;n.connect(hp);hp.connect(g);g.connect(warm);n.start();
+     const cb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),cd=cb.getChannelData(0);for(let k=0;k<cd.length;k++)cd[k]=Math.random()<.0006?(Math.random()*2-1)*.6:0;
+     const cs=ac.createBufferSource();cs.buffer=cb;cs.loop=true;const cg=ac.createGain();cg.gain.value=.25;cs.connect(cg);cg.connect(warm);cs.start();}
+    const BPM=72,beat=60/BPM,bar=beat*4;
+    const mf=m=>440*Math.pow(2,(m-69)/12);
+    // Fmaj9 - Em7 - Dm9 - Cmaj7
+    const CH=[[53,57,60,64,67],[52,55,59,62],[50,53,57,60,64],[48,52,55,59]],BS=[41,40,38,36];
+    const keys=(m,t,d,v)=>{[['sine',1,.6],['triangle',2,.12]].forEach(([ty,mul,amp])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=mf(m)*mul;wg.connect(o.detune);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*amp,t+.02);g.gain.exponentialRampToValueAtTime(v*amp*.35,t+.6);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g);g.connect(warm);g.connect(rv);o.start(t);o.stop(t+d+.05);});};
+    const bass=(m,t,d)=>{const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='triangle';o.frequency.value=mf(m);f.type='lowpass';f.frequency.value=320;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(f);f.connect(g);g.connect(warm);o.start(t);o.stop(t+d+.05);};
+    const kick=t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);g.gain.setValueAtTime(.32,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(warm);o.start(t);o.stop(t+.4);};
+    const snare=t=>{const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=noiseBuf;f.type='bandpass';f.frequency.value=1600;f.Q.value=.8;g.gain.setValueAtTime(.11,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);n.connect(f);f.connect(g);g.connect(warm);g.connect(rv);n.start(t,Math.random()*.5,.3);};
+    const hat=(t,v)=>{const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=noiseBuf;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);n.connect(f);f.connect(g);g.connect(warm);n.start(t,Math.random()*.5,.08);};
+    let nextBar=ac.currentTime+.3,idx=0;
+    const sched=()=>{if(!ac)return;while(nextBar<ac.currentTime+bar*1.5){const t=nextBar,c=CH[idx%4];
+      c.forEach((m,k)=>keys(m,t+k*.025,bar*.95,.055));keys(c[c.length-1]+12,t+beat*2.5,beat*1.4,.03);
+      bass(BS[idx%4],t,beat*1.8);bass(BS[idx%4]+(idx%2?7:12),t+beat*2.5,beat*1.2);
+      for(let b=0;b<4;b++){const bt=t+b*beat;if(b===0||b===2)kick(bt);if(b===2&&idx%2)kick(bt+beat*.75);if(b===1||b===3)snare(bt);
+        hat(bt,.03);hat(bt+beat*.58,.018);}
+      nextBar+=bar;idx++;}};
+    sched();setInterval(sched,400);
+    master.gain.linearRampToValueAtTime(.55,ac.currentTime+3);soundOn=true;
   }catch(e){ac=null;}
 }
 function chime(high){
