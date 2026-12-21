@@ -759,7 +759,9 @@ clickables.push(moon,earth);pair.forEach(p=>p.traverse(o=>o.layers.set(1)));scen
 // ===== Aurora boreal (aparece al final) =====
 const auroraMat=new THREE.ShaderMaterial({
   uniforms:{uTime:{value:0},uOp:{value:0}},
-  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  vertexShader:`varying vec2 vUv;uniform float uTime;void main(){vUv=uv;vec3 p=position;float k=uv.x*6.2832;
+    p.z+=(sin(k*2.+uTime*.5)*26.+sin(k*4.7-uTime*.8)*10.)*(.35+uv.y);p.x+=sin(k*1.5+uTime*.35)*14.*uv.y;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
   fragmentShader:`varying vec2 vUv;uniform float uTime;uniform float uOp;
     float h1(float n){return fract(sin(n)*43758.5453);}
     float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
@@ -768,7 +770,7 @@ const auroraMat=new THREE.ShaderMaterial({
       for(int i=0;i<3;i++){float fi=float(i);
         float yc=.12+fi*.07+.09*sin(uv.x*2.6+t*.15+fi*2.)+.035*sin(uv.x*6.1-t*.2+fi);
         float d=uv.y-yc;
-        float lobe=smoothstep(.42,.92,n1(uv.x*${small?'12.':'8.'}+fi*11.+t*.07));
+        float lobe=smoothstep(.38,.92,n1(uv.x*${small?'12.':'8.'}+fi*11.+t*.07));
         float fold=(.35+.65*pow(.5+.5*sin(uv.x*${small?'17.':'11.'}+sin(uv.x*3.+t*.2)*3.+fi*3.),2.))*(.75+.25*n1(uv.x*45.+fi*5.));
         float len=.22+.5*n1(uv.x*3.2+fi*7.-t*.04);
         float up=smoothstep(-.09,.07,d)*exp(-max(d,0.)/len*1.7);
@@ -779,12 +781,18 @@ const auroraMat=new THREE.ShaderMaterial({
         c=mix(c,vec3(.25,.7,.9),smoothstep(.6,1.,h)*.5);
         col+=c*I;al+=I;}
       float ends=smoothstep(0.,.22,uv.x)*(1.-smoothstep(.78,1.,uv.x))*(1.-smoothstep(.75,1.,uv.y))*smoothstep(0.,.1,uv.y);
-      gl_FragColor=vec4(min(col*ends*uOp*${small?"0.85":"1.2"},vec3(.9)),1.);}`,
+      gl_FragColor=vec4(min(col*ends*uOp*${small?"0.95":"0.8"},vec3(.85)),1.);}`,
   side:THREE.DoubleSide,...addBlend,depthWrite:false,depthTest:false
 });
 // Aurora: un velo pintado de cortinas, de frente a la cámara, apoyado sobre la galaxia
 const auroraGrp=new THREE.Group();scene.add(auroraGrp);
-{const m=new THREE.Mesh(new THREE.PlaneGeometry(small?820:1150,620),auroraMat);m.position.set(0,285,-60);m.frustumCulled=false;auroraGrp.add(m);}
+function ribbon(W,H,y0,z0,A,ph,fr){const N=180,pos=[],uv=[],idx=[];
+  for(let i=0;i<=N;i++){const t=i/N,x=(t-.5)*W,z=z0+A*Math.sin(t*Math.PI*fr+ph);
+    for(let j=0;j<=6;j++){const v=j/6;pos.push(x,y0+v*H,z);uv.push(t,v);}
+    if(i<N)for(let j=0;j<6;j++){const a=i*7+j,b=a+7;idx.push(a,b,a+1,b,b+1,a+1);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
+  const m=new THREE.Mesh(g,auroraMat);m.frustumCulled=false;auroraGrp.add(m);}
+ribbon(620,440,-50,10,80,0,2.2);ribbon(540,400,-40,-70,60,2.,1.7);ribbon(480,360,-45,70,55,4.,2.6);
 let finale=0,finaleTarget=0;
 
 // Estrellas fugaces
