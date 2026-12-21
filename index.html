@@ -792,8 +792,8 @@ function musicBox(m,t,dur=2.4,v=.04){
     o.connect(g);g.connect(bus);g.connect(verb);o.start(t);o.stop(t+d+.05);});
 }
 function pad(notes,t,dur,v=.018){
-  notes.forEach((m,k)=>{[0,7].forEach(det=>{const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='triangle';o.frequency.value=mf(m);o.detune.value=det-3.5;
-    f.type='lowpass';f.frequency.value=700;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+dur*.4);g.gain.linearRampToValueAtTime(.0001,t+dur);
+  notes.forEach((m,k)=>{[0].forEach(det=>{const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='sine';o.frequency.value=mf(m);
+    f.type='lowpass';f.frequency.value=1200;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+dur*.4);g.gain.linearRampToValueAtTime(.0001,t+dur);
     o.connect(f);f.connect(g);g.connect(bus);g.connect(verb);o.start(t);o.stop(t+dur+.1);});});
 }
 function startAudio(){
@@ -801,27 +801,26 @@ function startAudio(){
     ac=new (window.AudioContext||window.webkitAudioContext)();
     master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
     bus=ac.createGain();bus.gain.value=.8;bus.connect(master);
-    verb=ac.createConvolver();{const L=Math.floor(ac.sampleRate*4.5),b=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let k=0;k<L;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/L,2.2);}verb.buffer=b;}
-    const vg=ac.createGain();vg.gain.value=.45;verb.connect(vg);vg.connect(master);
+    verb=ac.createConvolver();{const L=Math.floor(ac.sampleRate*2.5),b=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let k=0;k<L;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/L,3);}verb.buffer=b;}
+    const vg=ac.createGain();vg.gain.value=.22;verb.connect(vg);vg.connect(master);
     // Progresión larga y suave en D mayor (todo cabe en la pentatónica)
-    const PROG=[[50,57,62,66,69],[47,54,59,62,66],[43,50,55,59,62],[45,52,57,61,64],[40,47,52,55,59],[42,49,54,57,61],[43,50,55,59,62],[45,52,57,62,64]];
-    const SCALE=[74,76,78,81,83,86,88,90];
-    const slot=60/50*4;let next=ac.currentTime+.3,idx=0,pos=3;
+    const PROG=[[62,66,69,73],[55,59,62,66],[62,66,69,73],[57,61,64,69],[55,59,62,66],[62,66,69,76],[57,62,64,69],[55,59,62,69]];
+    const SCALE=[78,81,83,85,86,88,90,93];
+    const slot=60/56*4;let next=ac.currentTime+.3,idx=0,pos=3;
     const sched=()=>{if(!ac)return;while(next<ac.currentTime+slot*1.5){const t=next,ch=PROG[idx%PROG.length];
       if(soundOn){
-        pad(ch.slice(0,4),t,slot*1.15);
-        musicBox(ch[0]-12,t,4,.022);
+        pad(ch,t,slot*1.1,.01);
         // melodía que vaga: pocas notas, ritmos distintos, silencios
-        let tt=t+.2+Math.random()*.6;const n=Math.random()<.25?0:2+((Math.random()*3)|0);
-        for(let q=0;q<n&&tt<t+slot;q++){pos=Math.max(0,Math.min(SCALE.length-1,pos+[-2,-1,-1,1,1,2][(Math.random()*6)|0]));
-          musicBox(SCALE[pos],tt,3,.034+Math.random()*.015);tt+=[.55,.8,1.1,1.6][(Math.random()*4)|0];}
+        let tt=t+.2+Math.random()*.6;const n=Math.random()<.35?0:1+((Math.random()*3)|0);
+        for(let q=0;q<n&&tt<t+slot;q++){pos=Math.max(0,Math.min(SCALE.length-1,pos+[-1,-1,1,1,0][(Math.random()*5)|0]));
+          musicBox(SCALE[pos],tt,2.2,.026);tt+=[.8,1.2,1.6][(Math.random()*3)|0];}
         // destello ocasional (arpegio hacia arriba)
-        if(Math.random()<.18){const b=ch[2]+24;[0,4,7,12].forEach((d,q)=>musicBox(b+d,t+slot*.6+q*.16,2,.014));}
+        if(Math.random()<.12){[0,4,7,12].forEach((d,q)=>musicBox(ch[0]+12+d,t+slot*.6+q*.18,1.8,.01));}
       }
       next+=slot;idx++;}};
     soundOn=true;sched();musicTimer=setInterval(sched,400);
     if(ac.state==='suspended')ac.resume();
-    master.gain.linearRampToValueAtTime(.55,ac.currentTime+4);
+    master.gain.linearRampToValueAtTime(.32,ac.currentTime+5);
   }catch(e){soundOn=false;ac=null;}
 }
 function chime(high){
@@ -831,7 +830,7 @@ function chime(high){
 const $=id=>document.getElementById(id);
 const sndBtn=$('snd');sndBtn.innerHTML=ICO.note;$('carta').innerHTML=ICO.mail;$('replay').innerHTML=ICO.again;
 sndBtn.addEventListener('click',()=>{
-  if(!ac){startAudio();}else{soundOn=!soundOn;master.gain.linearRampToValueAtTime(soundOn?.5:0,ac.currentTime+.6);}
+  if(!ac){startAudio();}else{soundOn=!soundOn;master.gain.linearRampToValueAtTime(soundOn?.32:0,ac.currentTime+.6);}
   sndBtn.style.opacity=soundOn?1:.5;
 });
 
