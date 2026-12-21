@@ -770,7 +770,7 @@ const auroraMat=new THREE.ShaderMaterial({
       gl_FragColor=vec4(c,band*rays*uOp*(.45+.2*w));}`,
   side:THREE.DoubleSide,...addBlend
 });
-[[430,210,135],[360,160,180],[510,250,100]].forEach(([r,h,y],k)=>{
+[[820,420,190],[720,340,240],[920,480,150]].forEach(([r,h,y],k)=>{
   const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.05,h,160,1,true),auroraMat);m.position.y=y;m.rotation.y=k*1.3;scene.add(m);
 });
 let finale=0,finaleTarget=0;
@@ -851,7 +851,10 @@ function openModal(html,emb,side,btn){
 function allFound(){return nFotos===FOTOS.length&&nMsgs===MENSAJES.length;}
 let closedAt=0;
 function closeModal(){if(!modalOpen)return;closedAt=performance.now();modal.classList.remove('on');modalOpen=false;
-  if(allFound()&&!letterShown){letterShown=true;finaleTarget=1;$('replay').hidden=false;$('carta').hidden=false;chime(true);setTimeout(()=>chime(true),700);setTimeout(showLetter,3200);}}
+  if(allFound()&&!letterShown){letterShown=true;finaleTarget=1;$('replay').hidden=false;$('carta').hidden=false;chime(true);setTimeout(()=>chime(true),700);
+    const wide=innerWidth<innerHeight?new THREE.Vector3(0,340,540):new THREE.Vector3(0,250,560);
+    if(introDone&&!fly){controls.enabled=false;flyTo(wide,new THREE.Vector3(0,60,0),controls.target.clone(),()=>{controls.target.set(0,0,0);controls.enabled=true;});}
+    setTimeout(showLetter,6500);}}
 function showLetter(){chime(true);openModal(`<div class="letter">${esc(CARTA).replace(/\n/g,'<br>')}</div>`+DIV+`<div class="row"><button id="again" class="again">Ver todo de nuevo</button></div>`,'letter',0,'Cerrar');
   $('again').addEventListener('click',()=>{closeModal();replay();});}
 const PKEY='galaxia-rilky-v1';
