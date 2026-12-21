@@ -768,7 +768,7 @@ const auroraMat=new THREE.ShaderMaterial({
       for(int i=0;i<3;i++){float fi=float(i);
         float yc=.12+fi*.07+.09*sin(uv.x*2.6+t*.15+fi*2.)+.035*sin(uv.x*6.1-t*.2+fi);
         float d=uv.y-yc;
-        float lobe=smoothstep(.25,.85,n1(uv.x*${small?'12.':'8.'}+fi*11.+t*.07));
+        float lobe=smoothstep(.42,.92,n1(uv.x*${small?'12.':'8.'}+fi*11.+t*.07));
         float fold=(.35+.65*pow(.5+.5*sin(uv.x*${small?'17.':'11.'}+sin(uv.x*3.+t*.2)*3.+fi*3.),2.))*(.75+.25*n1(uv.x*45.+fi*5.));
         float len=.22+.5*n1(uv.x*3.2+fi*7.-t*.04);
         float up=smoothstep(-.09,.07,d)*exp(-max(d,0.)/len*1.7);
@@ -779,7 +779,7 @@ const auroraMat=new THREE.ShaderMaterial({
         c=mix(c,vec3(.25,.7,.9),smoothstep(.6,1.,h)*.5);
         col+=c*I;al+=I;}
       float ends=smoothstep(0.,.22,uv.x)*(1.-smoothstep(.78,1.,uv.x))*(1.-smoothstep(.75,1.,uv.y))*smoothstep(0.,.1,uv.y);
-      gl_FragColor=vec4(min(col*ends*uOp*${small?"2.2":"1.0"},vec3(1.4)),1.);}`,
+      gl_FragColor=vec4(min(col*ends*uOp*${small?"0.85":"1.2"},vec3(.9)),1.);}`,
   side:THREE.DoubleSide,...addBlend,depthWrite:false,depthTest:false
 });
 // Aurora: un velo pintado de cortinas, de frente a la cámara, apoyado sobre la galaxia
