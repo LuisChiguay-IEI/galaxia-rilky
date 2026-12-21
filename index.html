@@ -782,199 +782,51 @@ for(let k=0;k<7;k++){const g=new THREE.BufferGeometry();g.setAttribute('position
 const SHOOT_DIR=new THREE.Vector3(-1,-.35,.25).normalize();
 function launch(s){s.p.set(200+Math.random()*500,120+Math.random()*260,-500+Math.random()*700);const sp=260+Math.random()*120;s.v.copy(SHOOT_DIR).multiplyScalar(sp);s.life=1.6;}
 
-// ===== Sonido: caja musical galáctica =====
-let ac=null, master=null, soundOn=false, musicTimer=null;
-
-const musicFreq=m=>440*Math.pow(2,(m-69)/12);
-
-function musicBox(note, time, duration=1.8, volume=.05){
-  if(!ac || !master) return;
-
-  const frequency=musicFreq(note);
-
-  // Fundamental suave
-  const osc=ac.createOscillator();
-  const gain=ac.createGain();
-  osc.type='sine';
-  osc.frequency.setValueAtTime(frequency,time);
-
-  gain.gain.setValueAtTime(.0001,time);
-  gain.gain.linearRampToValueAtTime(volume,time+.018);
-  gain.gain.exponentialRampToValueAtTime(volume*.24,time+.32);
-  gain.gain.exponentialRampToValueAtTime(.0001,time+duration);
-
-  osc.connect(gain);
-  gain.connect(master);
-  osc.start(time);
-  osc.stop(time+duration+.04);
-
-  // Armónico tenue para conservar el timbre de caja musical
-  const harmonic=ac.createOscillator();
-  const harmonicGain=ac.createGain();
-  harmonic.type='sine';
-  harmonic.frequency.setValueAtTime(frequency*2.01,time);
-
-  harmonicGain.gain.setValueAtTime(.0001,time);
-  harmonicGain.gain.linearRampToValueAtTime(volume*.13,time+.015);
-  harmonicGain.gain.exponentialRampToValueAtTime(.0001,time+duration*.7);
-
-  harmonic.connect(harmonicGain);
-  harmonicGain.connect(master);
-  harmonic.start(time);
-  harmonic.stop(time+duration);
+// ===== Sonido: ambiente espacial con caja musical (generativo, no se repite) =====
+let ac=null, master=null, soundOn=false, musicTimer=null, bus=null, verb=null;
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function musicBox(m,t,dur=2.4,v=.04){
+  if(!ac)return;
+  [[1,1,dur],[2,.22,dur*.6],[3.98,.06,dur*.3]].forEach(([mul,a,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=mf(m)*mul;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v*a,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(bus);g.connect(verb);o.start(t);o.stop(t+d+.05);});
 }
-
+function pad(notes,t,dur,v=.018){
+  notes.forEach((m,k)=>{[0,7].forEach(det=>{const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='triangle';o.frequency.value=mf(m);o.detune.value=det-3.5;
+    f.type='lowpass';f.frequency.value=700;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+dur*.4);g.gain.linearRampToValueAtTime(.0001,t+dur);
+    o.connect(f);f.connect(g);g.connect(bus);g.connect(verb);o.start(t);o.stop(t+dur+.1);});});
+}
 function startAudio(){
   try{
     ac=new (window.AudioContext||window.webkitAudioContext)();
-
-    master=ac.createGain();
-    master.gain.value=0;
-    master.connect(ac.destination);
-
-    // Filtro limpio y cálido: sin ruido de fondo
-    const warm=ac.createBiquadFilter();
-    warm.type='lowpass';
-    warm.frequency.value=5200;
-    warm.Q.value=.45;
-    const output=ac.createGain();
-    output.gain.value=.72;
-    warm.connect(output);
-    output.connect(master);
-
-    // Reverb suave para una sensación amplia y espacial
-    const reverb=ac.createConvolver();
-    const reverbLength=Math.floor(ac.sampleRate*2.8);
-    const impulse=ac.createBuffer(2,reverbLength,ac.sampleRate);
-
-    for(let channel=0;channel<2;channel++){
-      const data=impulse.getChannelData(channel);
-      for(let i=0;i<reverbLength;i++){
-        data[i]=(Math.random()*2-1)*Math.pow(1-i/reverbLength,3.2);
+    master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
+    bus=ac.createGain();bus.gain.value=.8;bus.connect(master);
+    verb=ac.createConvolver();{const L=Math.floor(ac.sampleRate*4.5),b=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let k=0;k<L;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/L,2.2);}verb.buffer=b;}
+    const vg=ac.createGain();vg.gain.value=.45;verb.connect(vg);vg.connect(master);
+    // Progresión larga y suave en D mayor (todo cabe en la pentatónica)
+    const PROG=[[50,57,62,66,69],[47,54,59,62,66],[43,50,55,59,62],[45,52,57,61,64],[40,47,52,55,59],[42,49,54,57,61],[43,50,55,59,62],[45,52,57,62,64]];
+    const SCALE=[74,76,78,81,83,86,88,90];
+    const slot=60/50*4;let next=ac.currentTime+.3,idx=0,pos=3;
+    const sched=()=>{if(!ac)return;while(next<ac.currentTime+slot*1.5){const t=next,ch=PROG[idx%PROG.length];
+      if(soundOn){
+        pad(ch.slice(0,4),t,slot*1.15);
+        musicBox(ch[0]-12,t,4,.022);
+        // melodía que vaga: pocas notas, ritmos distintos, silencios
+        let tt=t+.2+Math.random()*.6;const n=Math.random()<.25?0:2+((Math.random()*3)|0);
+        for(let q=0;q<n&&tt<t+slot;q++){pos=Math.max(0,Math.min(SCALE.length-1,pos+[-2,-1,-1,1,1,2][(Math.random()*6)|0]));
+          musicBox(SCALE[pos],tt,3,.034+Math.random()*.015);tt+=[.55,.8,1.1,1.6][(Math.random()*4)|0];}
+        // destello ocasional (arpegio hacia arriba)
+        if(Math.random()<.18){const b=ch[2]+24;[0,4,7,12].forEach((d,q)=>musicBox(b+d,t+slot*.6+q*.16,2,.014));}
       }
-    }
-    reverb.buffer=impulse;
-
-    const reverbLevel=ac.createGain();
-    reverbLevel.gain.value=.25;
-    reverb.connect(reverbLevel);
-    reverbLevel.connect(master);
-
-    // Enviar una parte de cada nota al eco
-    const dry=ac.createGain();
-    dry.gain.value=.82;
-    const wet=ac.createGain();
-    wet.gain.value=.32;
-
-    // Caja musical: notas redondas, sin percusión ni sonidos aleatorios
-    const chords=[
-      [60,64,67,71],
-      [57,60,64,67],
-      [53,57,60,64],
-      [55,59,62,67]
-    ];
-
-    const melody=[
-      76,79,83,79,
-      74,79,81,79,
-      72,76,79,76,
-      74,79,83,79
-    ];
-
-    // Conexión de la caja musical al sonido directo y al eco
-    const musicBus=ac.createGain();
-    musicBus.gain.value=1;
-    musicBus.connect(warm);
-    musicBus.connect(reverb);
-
-    // La función usa este bus común para mantener el volumen controlado.
-    const originalMusicBox=musicBox;
-    musicBox=function(note,time,duration=1.8,volume=.05){
-      if(!ac)return;
-      const frequency=musicFreq(note);
-      const osc=ac.createOscillator();
-      const gain=ac.createGain();
-
-      osc.type='sine';
-      osc.frequency.setValueAtTime(frequency,time);
-      gain.gain.setValueAtTime(.0001,time);
-      gain.gain.linearRampToValueAtTime(volume,time+.018);
-      gain.gain.exponentialRampToValueAtTime(volume*.22,time+.34);
-      gain.gain.exponentialRampToValueAtTime(.0001,time+duration);
-
-      osc.connect(gain);
-      gain.connect(musicBus);
-      osc.start(time);
-      osc.stop(time+duration+.04);
-
-      const harmonic=ac.createOscillator();
-      const harmonicGain=ac.createGain();
-      harmonic.type='sine';
-      harmonic.frequency.setValueAtTime(frequency*2,time);
-      harmonicGain.gain.setValueAtTime(.0001,time);
-      harmonicGain.gain.linearRampToValueAtTime(volume*.12,time+.015);
-      harmonicGain.gain.exponentialRampToValueAtTime(.0001,time+duration*.65);
-      harmonic.connect(harmonicGain);
-      harmonicGain.connect(musicBus);
-      harmonic.start(time);
-      harmonic.stop(time+duration);
-    };
-
-    const BPM=54;
-    const beat=60/BPM;
-    const bar=beat*4;
-    let nextBar=ac.currentTime+.25;
-    let index=0;
-
-    function schedule(){
-      if(!ac || !soundOn)return;
-
-      while(nextBar<ac.currentTime+bar*1.5){
-        const time=nextBar;
-        const chord=chords[index%chords.length];
-
-        // Acorde largo y delicado
-        chord.forEach((note,k)=>{
-          musicBox(note,time+k*.045,bar*1.55,.018);
-        });
-
-        // Cuatro notas pausadas de caja musical
-        for(let i=0;i<4;i++){
-          const note=melody[(index*4+i)%melody.length];
-          musicBox(note,time+beat*(i+.35),1.9,.052);
-        }
-
-        // Nota grave muy tenue que aporta profundidad
-        musicBox(chord[0]-12,time,2.7,.012);
-
-        nextBar+=bar;
-        index++;
-      }
-    }
-
-    soundOn=true;
-    schedule();
-    musicTimer=setInterval(schedule,300);
-
+      next+=slot;idx++;}};
+    soundOn=true;sched();musicTimer=setInterval(sched,400);
     if(ac.state==='suspended')ac.resume();
-    master.gain.cancelScheduledValues(ac.currentTime);
-    master.gain.setValueAtTime(master.gain.value,ac.currentTime);
-    master.gain.linearRampToValueAtTime(.48,ac.currentTime+3);
-
-  }catch(error){
-    console.error('No se pudo iniciar el audio:',error);
-    soundOn=false;
-    ac=null;
-  }
+    master.gain.linearRampToValueAtTime(.55,ac.currentTime+4);
+  }catch(e){soundOn=false;ac=null;}
 }
-
 function chime(high){
-  if(!ac || !soundOn)return;
-
-  const notes=high?[79,84,88]:[72,79];
-  notes.forEach((note,index)=>{
-    musicBox(note,ac.currentTime+index*.14,1.8,.065);
-  });
+  if(!ac||!soundOn)return;
+  (high?[81,86,90]:[78,83]).forEach((m,k)=>musicBox(m,ac.currentTime+k*.14,2,.05));
 }
 const $=id=>document.getElementById(id);
 const sndBtn=$('snd');sndBtn.innerHTML=ICO.note;$('carta').innerHTML=ICO.mail;$('replay').innerHTML=ICO.again;
