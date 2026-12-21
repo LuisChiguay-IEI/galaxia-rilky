@@ -810,12 +810,6 @@ function startAudio(){
     const sched=()=>{if(!ac)return;while(next<ac.currentTime+slot*1.5){const t=next,ch=PROG[idx%PROG.length];
       if(soundOn){
         pad(ch,t,slot*1.1,.01);
-        // melodía que vaga: pocas notas, ritmos distintos, silencios
-        let tt=t+.2+Math.random()*.6;const n=Math.random()<.35?0:1+((Math.random()*3)|0);
-        for(let q=0;q<n&&tt<t+slot;q++){pos=Math.max(0,Math.min(SCALE.length-1,pos+[-1,-1,1,1,0][(Math.random()*5)|0]));
-          musicBox(SCALE[pos],tt,2.2,.026);tt+=[.8,1.2,1.6][(Math.random()*3)|0];}
-        // destello ocasional (arpegio hacia arriba)
-        if(Math.random()<.12){[0,4,7,12].forEach((d,q)=>musicBox(ch[0]+12+d,t+slot*.6+q*.18,1.8,.01));}
       }
       next+=slot;idx++;}};
     soundOn=true;sched();musicTimer=setInterval(sched,400);
