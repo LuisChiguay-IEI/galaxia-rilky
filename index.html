@@ -809,12 +809,12 @@ function startAudio(){
     const slot=60/56*4;let next=ac.currentTime+.3,idx=0,pos=3;
     const sched=()=>{if(!ac)return;while(next<ac.currentTime+slot*1.5){const t=next,ch=PROG[idx%PROG.length];
       if(soundOn){
-        pad(ch,t,slot*1.1,.06);pad([ch[1]+12,ch[2]+12],t,slot*1.1,.025);
+        pad(ch,t,slot*1.1,.03);pad([ch[1]+12,ch[2]+12],t,slot*1.1,.012);
       }
       next+=slot;idx++;}};
     soundOn=true;sched();musicTimer=setInterval(sched,400);
     if(ac.state==='suspended')ac.resume();
-    master.gain.linearRampToValueAtTime(.5,ac.currentTime+4);
+    master.gain.linearRampToValueAtTime(.4,ac.currentTime+4);
   }catch(e){soundOn=false;ac=null;}
 }
 function chime(high){
@@ -824,7 +824,7 @@ function chime(high){
 const $=id=>document.getElementById(id);
 const sndBtn=$('snd');sndBtn.innerHTML=ICO.note;$('carta').innerHTML=ICO.mail;$('replay').innerHTML=ICO.again;
 sndBtn.addEventListener('click',()=>{
-  if(!ac){startAudio();}else{soundOn=!soundOn;master.gain.linearRampToValueAtTime(soundOn?.5:0,ac.currentTime+.6);}
+  if(!ac){startAudio();}else{soundOn=!soundOn;master.gain.linearRampToValueAtTime(soundOn?.4:0,ac.currentTime+.6);}
   sndBtn.style.opacity=soundOn?1:.5;
 });
 
