@@ -814,7 +814,7 @@ function startAudio(){
       next+=slot;idx++;}};
     soundOn=true;sched();musicTimer=setInterval(sched,400);
     if(ac.state==='suspended')ac.resume();
-    master.gain.linearRampToValueAtTime(.4,ac.currentTime+4);
+    master.gain.linearRampToValueAtTime(.15,ac.currentTime+4);
   }catch(e){soundOn=false;ac=null;}
 }
 function chime(high){
@@ -824,7 +824,7 @@ function chime(high){
 const $=id=>document.getElementById(id);
 const sndBtn=$('snd');sndBtn.innerHTML=ICO.note;$('carta').innerHTML=ICO.mail;$('replay').innerHTML=ICO.again;
 sndBtn.addEventListener('click',()=>{
-  if(!ac){startAudio();}else{soundOn=!soundOn;master.gain.linearRampToValueAtTime(soundOn?.4:0,ac.currentTime+.6);}
+  if(!ac){startAudio();}else{soundOn=!soundOn;master.gain.linearRampToValueAtTime(soundOn?.15:0,ac.currentTime+.6);}
   sndBtn.style.opacity=soundOn?1:.5;
 });
 
